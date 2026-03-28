@@ -1,0 +1,4 @@
+log.txt
+boot_error.log
+__pycache__/
+*.tmp
