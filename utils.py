@@ -3,7 +3,7 @@ import time
 from config import IGNORE_EXTENSIONS
 
 def is_file_ready(path, wait_time=2):
-    """Mengecek apakah file sudah selesai ditulis dengan interval lebih lama."""
+    """Mengecek apakah ukuran file stabil (tanda download selesai)."""
     try:
         if not os.path.exists(path): return False
         size1 = os.path.getsize(path)
@@ -25,7 +25,7 @@ def get_unique_path(dest_path):
 def get_category(filename, file_types):
     name_lower = filename.lower()
     
-    # Cek apakah ini file sementara browser
+    # Abaikan file sementara agar tidak masuk 'others' saat masih download
     if any(name_lower.endswith(ext) for ext in IGNORE_EXTENSIONS):
         return None 
 
@@ -38,7 +38,6 @@ def get_category(filename, file_types):
 
     return "others"
 
-# Gunakan limit memori untuk set ini
 processed_files = set()
 MAX_HISTORY = 500 
 
@@ -46,6 +45,7 @@ def is_processed(path):
     return path in processed_files
 
 def mark_processed(path):
+    """Menyimpan riwayat file yang sukses dipindah agar tidak diproses ulang."""
     if len(processed_files) > MAX_HISTORY:
-        processed_files.clear() # Reset jika terlalu penuh
+        processed_files.clear()
     processed_files.add(path)

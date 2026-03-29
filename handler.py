@@ -8,18 +8,18 @@ from logger import log
 
 class DownloadHandler(FileSystemEventHandler):
     def process(self, file_path):
-        # 1. Validasi awal
+        # 1. Validasi awal: pastikan file ada dan belum sukses diproses sebelumnya
         if not os.path.isfile(file_path) or is_processed(file_path):
             return
 
         filename = os.path.basename(file_path)
         
-        # 2. Tentukan kategori (dan filter file temporary)
+        # 2. Tentukan kategori
         category = get_category(filename, FILE_TYPES)
-        if category is None: # File download yang belum selesai
+        if category is None: # Ini adalah file sementara (browser download)
             return
 
-        # 3. Pastikan file benar-benar siap (sudah selesai ditulis)
+        # 3. Pastikan file sudah berhenti ditulis (selesai download)
         if not is_file_ready(file_path):
             return
 
@@ -28,10 +28,10 @@ class DownloadHandler(FileSystemEventHandler):
         destination = get_unique_path(os.path.join(target_dir, filename))
 
         try:
-            # Berikan jeda sangat singkat agar sistem melepas lock file
-            time.sleep(0.5)
+            # Jeda 1 detik agar sistem Android melepas file lock sepenuhnya
+            time.sleep(1.0)
             shutil.move(file_path, destination)
-            mark_processed(file_path)
+            mark_processed(file_path) # Tandai sukses hanya setelah berhasil dipindah
             log(f"SUCCESS: {filename} moved to {category}")
         except Exception as e:
             log(f"RETRY_NEEDED: {filename} is busy or error: {e}")
@@ -40,5 +40,10 @@ class DownloadHandler(FileSystemEventHandler):
         if not event.is_directory: self.process(event.src_path)
 
     def on_modified(self, event):
-        # Browser sering mengubah file saat download selesai
         if not event.is_directory: self.process(event.src_path)
+
+    # VITAL: Menangkap momen saat file .crdownload berubah menjadi file asli
+    def on_moved(self, event):
+        if not event.is_directory:
+            log(f"DETECTED COMPLETION: {os.path.basename(event.dest_path)}")
+            self.process(event.dest_path)
